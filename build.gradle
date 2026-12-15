@@ -46,8 +46,17 @@ tasks.register("gametestJar", Jar) {
 }
 
 repositories {
-    maven { url = "https://api.modrinth.com/maven"
-        content { includeGroup("maven.modrinth") }
+    // Resolve these pinned builds directly, without Modrinth's Maven metadata service.
+    ivy {
+        url = uri("https://cdn.modrinth.com/data")
+        patternLayout {
+            artifact("[organisation]/versions/[revision]/[artifact].[ext]")
+        }
+        metadataSources { artifact() }
+        content {
+            includeGroup("GcWjdA9I")
+            includeGroup("bEpr0Arc")
+        }
     }
     ivy {
         name = "quickShulkerLegacyGitHubReleases"
@@ -90,14 +99,16 @@ dependencies {
 //    mappings loom.officialMojangMappings()
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    implementation "maven.modrinth:malilib:${project.malilib_version}"
+    def malilib = "GcWjdA9I:malilib-fabric-26.1.2-${project.malilib_version}:CtQZ4f1P"
+    def litematica = "bEpr0Arc:litematica-fabric-26.1.2-${project.litematica_version}:HHOD2rWF"
+    implementation malilib
     productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    productionRuntimeMods "maven.modrinth:malilib:${project.malilib_version}"
+    productionRuntimeMods malilib
     productionRuntimeMods files(tasks.named("gametestJar"))
-    compileOnly "maven.modrinth:litematica:${project.litematica_version}"
+    compileOnly litematica
     // Real schematic fixtures run in the test mod, never in the published mod jar.
-    gametestImplementation "maven.modrinth:litematica:${project.litematica_version}"
-    productionRuntimeMods "maven.modrinth:litematica:${project.litematica_version}"
+    gametestImplementation litematica
+    productionRuntimeMods litematica
     // The GitHub-only group keeps the compatible 3.x API independent from the 4.x release repo.
     compileOnly "net.kyrptonaught.legacy:quickshulker:${project.quickshulker_version}"
     compileOnly "com.terraformersmc:modmenu:${project.mod_menu_version}"
