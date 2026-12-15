@@ -142,6 +142,7 @@ final class ResponsiveConfigList extends WidgetListConfigOptions {
                 resettable.resetToDefault();
                 dropdown.setSelectedEntry(optionList.getOptionListValue());
                 resetButton.setEnabled(resettable.isModified());
+                return true;
             });
         }
 

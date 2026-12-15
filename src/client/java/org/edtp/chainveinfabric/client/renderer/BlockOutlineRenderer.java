@@ -48,7 +48,7 @@ public class BlockOutlineRenderer implements IRenderer {
 
         try (RenderContext ctx = new RenderContext(
                 () -> "chainveinfabric:block_outlines",
-                MaLiLibPipelines.DEBUG_LINES_MASA_SIMPLE_NO_DEPTH_NO_CULL,
+                MaLiLibPipelines.FAKE_LINES_TRANSLUCENT_NO_DEPTH,
                 0)) {
 
             BufferBuilder buffer = ctx.getBuilder();
@@ -58,11 +58,17 @@ public class BlockOutlineRenderer implements IRenderer {
             float cz = (float) camPos.z;
 
             for (LineSegment seg : data.lines()) {
+                // MaLiLib's wide-line shader needs the direction of each axis-aligned edge.
+                float dx = Math.signum(seg.x2() - seg.x1());
+                float dy = Math.signum(seg.y2() - seg.y1());
+                float dz = Math.signum(seg.z2() - seg.z1());
                 buffer.addVertex(seg.x1() - cx, seg.y1() - cy, seg.z1() - cz)
                       .setColor(seg.color().r, seg.color().g, seg.color().b, seg.color().a)
+                      .setNormal(dx, dy, dz)
                       .setLineWidth(LINE_WIDTH);
                 buffer.addVertex(seg.x2() - cx, seg.y2() - cy, seg.z2() - cz)
                       .setColor(seg.color().r, seg.color().g, seg.color().b, seg.color().a)
+                      .setNormal(dx, dy, dz)
                       .setLineWidth(LINE_WIDTH);
             }
 

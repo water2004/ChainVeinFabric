@@ -78,7 +78,7 @@ final class PresetListWidget extends WidgetListBase<PresetListWidget.PresetRow,
 
     @Override
     public boolean onKeyTyped(KeyEvent input) {
-        for (PresetEntryWidget widget : this.listWidgets) {
+        for (PresetEntryWidget widget : this.activeListWidgets) {
             if (widget.onKeyTyped(input)) return true;
         }
         return super.onKeyTyped(input);
@@ -215,6 +215,7 @@ final class PresetListWidget extends WidgetListBase<PresetListWidget.PresetRow,
                 config.createWhitelistPreset(mode, nextWhitelistPresetName(config, mode));
                 config.save();
                 this.parentScreen.refreshPresetList();
+                return true;
             });
         }
 
@@ -244,6 +245,7 @@ final class PresetListWidget extends WidgetListBase<PresetListWidget.PresetRow,
                     this.parentScreen.refreshLists();
                     this.parentScreen.refreshPresetList();
                 }
+                return true;
             });
 
             ButtonGeneric deleteButton = new ButtonGeneric(
@@ -256,6 +258,7 @@ final class PresetListWidget extends WidgetListBase<PresetListWidget.PresetRow,
                     ChainveinfabricClient.CONFIG.save();
                     this.parentScreen.refreshPresetList();
                 }
+                return true;
             });
         }
 
@@ -268,6 +271,7 @@ final class PresetListWidget extends WidgetListBase<PresetListWidget.PresetRow,
                 config.createConfigPreset(nextConfigPresetName(config));
                 config.save();
                 this.parentScreen.refreshPresetList();
+                return true;
             });
         }
 
@@ -295,6 +299,7 @@ final class PresetListWidget extends WidgetListBase<PresetListWidget.PresetRow,
                     this.parentScreen.refreshLists();
                     this.parentScreen.refreshPresetList();
                 }
+                return true;
             });
 
             ButtonGeneric deleteButton = new ButtonGeneric(
@@ -306,17 +311,18 @@ final class PresetListWidget extends WidgetListBase<PresetListWidget.PresetRow,
                     ChainveinfabricClient.CONFIG.save();
                     this.parentScreen.refreshPresetList();
                 }
+                return true;
             });
         }
 
         @Override
-        public void render(GuiContext context, int mouseX, int mouseY, boolean selected) {
+        public void render(GuiContext context, boolean selected) {
             if (this.entry != null && this.entry.type == PresetRow.Type.WHITELIST_HEADER) {
                 String label = fitText(
                         StringUtils.translate("options.chainveinfabric.preset.whitelist"),
                         this.headerLabelWidth);
                 this.drawString(context, this.x + 2, this.y + 8, 0xFFFFFFFF, label);
-                super.render(context, mouseX, mouseY, selected);
+                super.render(context, selected);
                 return;
             }
             if (this.entry != null && this.entry.type == PresetRow.Type.CONFIG_HEADER) {
@@ -327,15 +333,15 @@ final class PresetListWidget extends WidgetListBase<PresetListWidget.PresetRow,
                 return;
             }
 
-            if (selected || this.isMouseOver(mouseX, mouseY)) {
+            if (selected || this.isMouseOver(context.mouseX(), context.mouseY())) {
                 RenderUtils.drawRect(context, this.x, this.y, this.width, this.height, 0x50FFFFFF);
             } else if (this.isOdd) {
                 RenderUtils.drawRect(context, this.x, this.y, this.width, this.height, 0x20FFFFFF);
             }
             if (this.nameField != null) {
-                this.nameField.extractRenderState(context.getGuiGraphics(), mouseX, mouseY, 0.0F);
+                this.nameField.extractRenderState(context.getGuiGraphics());
             }
-            super.render(context, mouseX, mouseY, selected);
+            super.render(context, selected);
         }
 
         @Override

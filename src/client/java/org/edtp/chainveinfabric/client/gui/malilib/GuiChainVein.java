@@ -81,9 +81,9 @@ public class GuiChainVein extends GuiConfigsBase {
     }
 
     @Override
-    protected void drawTitle(GuiContext ctx, int mouseX, int mouseY, float partialTicks) {
+    protected void drawTitle(GuiContext ctx) {
         if (!this.compactHeader) {
-            super.drawTitle(ctx, mouseX, mouseY, partialTicks);
+            super.drawTitle(ctx);
         }
     }
 
@@ -234,7 +234,10 @@ public class GuiChainVein extends GuiConfigsBase {
             ButtonGeneric button = tabButtons.get(i);
             Tab tab = tabs.get(i);
             button.setPosition(x, layout.tabY);
-            this.addButton(button, (btn, mouseButton) -> this.selectTab(tab));
+            this.addButton(button, (btn, mouseButton) -> {
+                this.selectTab(tab);
+                return true;
+            });
             x += button.getWidth() + gap;
         }
     }
@@ -302,6 +305,7 @@ public class GuiChainVein extends GuiConfigsBase {
             ConfigProxies.load();
             button.setDisplayString(getBasicOutlineToggleString());
             this.updateCompactButtonTooltip(button, this.getOutlineToggleString());
+            return true;
         });
 
         if (this.basicLayout.importButton.isVisible()) {
@@ -321,6 +325,7 @@ public class GuiChainVein extends GuiConfigsBase {
                         ChainveinfabricClient.CONFIG.mode,
                         this::refreshLists
                 );
+                return true;
             });
 
             if (this.basicLayout.renderLayer.isVisible()) {
@@ -339,6 +344,7 @@ public class GuiChainVein extends GuiConfigsBase {
                     ChainveinfabricClient.CONFIG.save();
                     button.setDisplayString(getBasicRenderLayerToggleString());
                     this.updateCompactButtonTooltip(button, this.getRenderLayerToggleString());
+                    return true;
                 });
             }
         }
@@ -414,7 +420,10 @@ public class GuiChainVein extends GuiConfigsBase {
                 StringUtils.translate("options.chainveinfabric.allBlocks")
         );
         availableButton.setEnabled(this.compactPane != BasicPane.AVAILABLE);
-        this.addButton(availableButton, (button, mb) -> this.switchCompactPane(BasicPane.AVAILABLE));
+        this.addButton(availableButton, (button, mb) -> {
+            this.switchCompactPane(BasicPane.AVAILABLE);
+            return true;
+        });
 
         GuiChainVeinLayout.Rect whitelist = this.basicLayout.whitelistPane;
         ButtonGeneric whitelistButton = new ButtonGeneric(
@@ -425,7 +434,10 @@ public class GuiChainVein extends GuiConfigsBase {
                 StringUtils.translate(this.getWhitelistTitleKey())
         );
         whitelistButton.setEnabled(this.compactPane != BasicPane.WHITELIST);
-        this.addButton(whitelistButton, (button, mb) -> this.switchCompactPane(BasicPane.WHITELIST));
+        this.addButton(whitelistButton, (button, mb) -> {
+            this.switchCompactPane(BasicPane.WHITELIST);
+            return true;
+        });
     }
 
     private void switchCompactPane(BasicPane pane) {
@@ -476,34 +488,34 @@ public class GuiChainVein extends GuiConfigsBase {
     }
 
     @Override
-    public void drawContents(GuiContext ctx, int mouseX, int mouseY, float partialTicks) {
-        super.drawContents(ctx, mouseX, mouseY, partialTicks);
+    public void drawContents(GuiContext ctx) {
+        super.drawContents(ctx);
         if (currentTab == Tab.BASIC) {
-            if (this.leftList != null) this.leftList.drawContents(ctx, mouseX, mouseY, partialTicks);
-            if (this.rightList != null) this.rightList.drawContents(ctx, mouseX, mouseY, partialTicks);
-            if (this.searchBar != null) this.searchBar.render(ctx, mouseX, mouseY, false);
+            if (this.leftList != null) this.leftList.drawContents(ctx);
+            if (this.rightList != null) this.rightList.drawContents(ctx);
+            if (this.searchBar != null) this.searchBar.render(ctx, false);
 
             if (this.basicLayout != null && !this.basicLayout.singlePane) {
                 this.drawString(ctx, StringUtils.translate("options.chainveinfabric.allBlocks"), this.basicLayout.leftList.x, this.basicLayout.titleY, 0xFFFFFF);
                 this.drawString(ctx, StringUtils.translate(this.getWhitelistTitleKey()), this.basicLayout.rightList.x, this.basicLayout.titleY, 0xFFFFFF);
             }
         } else if (currentTab == Tab.PRESETS) {
-            if (this.presetList != null) this.presetList.drawContents(ctx, mouseX, mouseY, partialTicks);
+            if (this.presetList != null) this.presetList.drawContents(ctx);
         }
 
     }
 
     @Override
-    protected void drawButtonHoverTexts(GuiContext ctx, int mouseX, int mouseY, float partialTicks) {
-        super.drawButtonHoverTexts(ctx, mouseX, mouseY, partialTicks);
-        this.renderOpenDropdowns(ctx, mouseX, mouseY);
+    protected void drawHoverTexts(GuiContext ctx) {
+        super.drawHoverTexts(ctx);
+        this.renderOpenDropdowns(ctx);
     }
 
-    private void renderOpenDropdowns(GuiContext ctx, int mouseX, int mouseY) {
+    private void renderOpenDropdowns(GuiContext ctx) {
         for (OverlayDropdown<?> dd : this.activeDropdowns) {
             if (dd.isMenuOpen() && Math.abs(System.currentTimeMillis() - dd.getLastDrawn()) < 50) {
-                boolean selected = dd.isMouseOver(mouseX, mouseY);
-                dd.renderOverlay(ctx, mouseX, mouseY, selected);
+                boolean selected = dd.isMouseOver(ctx.mouseX(), ctx.mouseY());
+                dd.renderOverlay(ctx, selected);
             }
         }
     }
@@ -650,7 +662,7 @@ public class GuiChainVein extends GuiConfigsBase {
         };
     }
 
-    private void onToggleClicked(ButtonBase button, int mouseButton) {
+    private boolean onToggleClicked(ButtonBase button, int mouseButton) {
         ChainVeinConfig config = ChainveinfabricClient.CONFIG;
         if (mouseButton == MOUSE_BUTTON_LEFT && ChainveinfabricClient.isAutoMiningArmed()) {
             ChainveinfabricClient.disarmAutoMining();
@@ -664,6 +676,7 @@ public class GuiChainVein extends GuiConfigsBase {
         config.save();
         button.setDisplayString(getToggleString());
         this.updateAutoToggleTooltip(button);
+        return true;
     }
 
     private String getToggleString() {

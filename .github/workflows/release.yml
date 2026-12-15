@@ -26,19 +26,19 @@ jobs:
           distribution: temurin
           java-version: 25
 
-      - name: Install headless OpenGL runtime
+      - name: Install Mesa and headless Vulkan runtime
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-dri libglx-mesa0 mesa-utils
+          sudo apt-get install -y libgl1-mesa-dri libglx-mesa0 mesa-utils mesa-vulkan-drivers libvulkan1 xvfb
           xvfb-run -a glxinfo -B
 
-      - name: Build and run server tests
+      - name: Build and test the Quick Shulker 4.x API
         run: |
           chmod +x ./gradlew
           ./gradlew clean build --no-daemon
 
-      - name: Test Quick Shulker release API
-        run: ./gradlew runGameTest --no-daemon -PquickshulkerGameTestMode=new
+      - name: Test without Quick Shulker
+        run: ./gradlew runGameTest --no-daemon -PquickshulkerGameTestMode=none
 
       - name: Test Quick Shulker legacy adapter
         run: ./gradlew runGameTest --no-daemon -PquickshulkerGameTestMode=new-legacy
@@ -46,6 +46,7 @@ jobs:
       - name: Run client game tests
         timeout-minutes: 15
         env:
+          JAVA_TOOL_OPTIONS: "-Drenderpearl.vulkan.allowcpudevice=true"
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
           SDL_VIDEO_DRIVER: x11
@@ -56,6 +57,7 @@ jobs:
       - name: Test pure-client vanilla packet fallback
         timeout-minutes: 15
         env:
+          JAVA_TOOL_OPTIONS: "-Drenderpearl.vulkan.allowcpudevice=true"
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
           SDL_VIDEO_DRIVER: x11
@@ -63,7 +65,6 @@ jobs:
           SDL_VIDEO_X11_NODIRECTCOLOR: "1"
         run: >-
           ./gradlew runProductionClientGameTest --no-daemon
-          -PquickshulkerGameTestMode=new
           -PchainveinGameTestServerInstalled=false
 
       - name: Upload test reports on failure

@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17.1'
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
     id 'maven-publish'
 }
 
@@ -47,20 +47,9 @@ tasks.register("gametestJar", Jar) {
 
 repositories {
     maven {url = "https://masa.dy.fi/maven/sakura-ryoko"
+        // Both mods bundle their runtime libraries. Keep the declared loader and Fabric API versions.
+        metadataSources { artifact() }
         content {includeGroupAndSubgroups("fi.dy.masa")}
-    }
-    ivy {
-        name = "quickShulkerLegacyGitHubReleases"
-        url = uri("https://github.com/MoRanpcy/quickshulker/releases/download")
-        patternLayout {
-            artifact("[revision]/[artifact]-[revision].[ext]")
-        }
-        metadataSources {
-            artifact()
-        }
-        content {
-            includeModule("net.kyrptonaught.legacy", "quickshulker")
-        }
     }
     ivy {
         name = "quickShulkerGitHubReleases"
@@ -75,13 +64,14 @@ repositories {
             includeModule("net.kyrptonaught.github", "quickshulker")
         }
     }
-    maven {url = 'https://maven.fallenbreath.me/releases'
-        content {includeGroupAndSubgroups("me.fallenbreath")}
-    }
     maven { url = 'https://maven.terraformersmc.com/releases/'
         content {includeGroupAndSubgroups("com.terraformersmc")}
     }
-    maven { url = 'https://jitpack.io' }
+}
+
+def quickShulkerGameTestMode = providers.gradleProperty("quickshulkerGameTestMode").orElse("new").get()
+if (!(quickShulkerGameTestMode in ["none", "new", "new-legacy"])) {
+    throw new GradleException("quickshulkerGameTestMode must be none, new, or new-legacy")
 }
 
 dependencies {
@@ -91,30 +81,23 @@ dependencies {
 //    mappings loom.officialMojangMappings()
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    implementation "com.github.sakura-ryoko:malilib:${project.malilib_version}"
+    implementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
     productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    productionRuntimeMods "com.github.sakura-ryoko:malilib:${project.malilib_version}"
+    productionRuntimeMods "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
     productionRuntimeMods files(tasks.named("gametestJar"))
-    compileOnly "com.github.sakura-ryoko:litematica:${project.litematica_version}"
+    compileOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
     // Real schematic fixtures run in the test mod, never in the published mod jar.
-    gametestImplementation "com.github.sakura-ryoko:litematica:${project.litematica_version}"
-    productionRuntimeMods "com.github.sakura-ryoko:litematica:${project.litematica_version}"
-    // The GitHub-only group keeps the compatible 3.x API independent from the 4.x release repo.
-    compileOnly "net.kyrptonaught.legacy:quickshulker:${project.quickshulker_version}"
+    gametestImplementation "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
+    productionRuntimeMods "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
     compileOnly "com.terraformersmc:modmenu:${project.mod_menu_version}"
 
-    def quickShulkerGameTestMode = providers.gradleProperty("quickshulkerGameTestMode")
-            .orElse("legacy").get()
-    if (quickShulkerGameTestMode in ["new", "new-legacy"]) {
-        def quickShulkerDependency = "net.kyrptonaught.github:quickshulker:${project.quickshulker_prerelease_version}"
-        gametestImplementation quickShulkerDependency
-        productionRuntimeMods quickShulkerDependency
-    } else if (quickShulkerGameTestMode == "legacy") {
-        def quickShulkerDependency = "net.kyrptonaught.legacy:quickshulker:${project.quickshulker_version}"
-        gametestImplementation quickShulkerDependency
-        productionRuntimeMods quickShulkerDependency
-    } else if (quickShulkerGameTestMode != "none") {
-        throw new GradleException("quickshulkerGameTestMode must be none, legacy, new, or new-legacy")
+    // 4.x also exposes the legacy API. No 3.x binary is required for 26.4.
+    def quickShulker = "net.kyrptonaught.github:quickshulker:${project.quickshulker_version}"
+    compileOnly quickShulker
+    gametestCompileOnly quickShulker
+    if (quickShulkerGameTestMode != "none") {
+        gametestRuntimeOnly quickShulker
+        productionRuntimeMods quickShulker
     }
     testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 }
@@ -126,7 +109,7 @@ test {
 tasks.named("runClientGameTest") {
     jvmArgs "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
     jvmArgs "-Dchainveinfabric.gametest.serverInstalled=${providers.gradleProperty('chainveinGameTestServerInstalled').orElse('true').get()}"
-    jvmArgs "-Dchainveinfabric.gametest.quickshulker=${providers.gradleProperty('quickshulkerGameTestMode').orElse('legacy').get()}"
+    jvmArgs "-Dchainveinfabric.gametest.quickshulker=${quickShulkerGameTestMode}"
 }
 
 // Fabric's production client runner owns the Linux/Xvfb setup used by CI.
@@ -135,13 +118,13 @@ tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.Client
     jvmArgs.add("-Dfabric.client.gametest")
     jvmArgs.add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
     jvmArgs.add("-Dchainveinfabric.gametest.serverInstalled=${providers.gradleProperty('chainveinGameTestServerInstalled').orElse('true').get()}")
-    jvmArgs.add("-Dchainveinfabric.gametest.quickshulker=${providers.gradleProperty('quickshulkerGameTestMode').orElse('legacy').get()}")
+    jvmArgs.add("-Dchainveinfabric.gametest.quickshulker=${quickShulkerGameTestMode}")
     useXVFB = !org.gradle.internal.os.OperatingSystem.current().isWindows()
     dependsOn(tasks.named("gametestJar"))
 }
 
 tasks.named("runGameTest") {
-    jvmArgs "-Dchainveinfabric.gametest.quickshulker=${providers.gradleProperty('quickshulkerGameTestMode').orElse('legacy').get()}"
+    jvmArgs "-Dchainveinfabric.gametest.quickshulker=${quickShulkerGameTestMode}"
 }
 
 processResources {

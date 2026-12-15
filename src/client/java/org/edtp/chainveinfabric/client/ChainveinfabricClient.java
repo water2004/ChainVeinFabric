@@ -105,7 +105,7 @@ public class ChainveinfabricClient implements ClientModInitializer {
         });
 
         // Use modern HudElementRegistry instead of deprecated HudRenderCallback
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("chainveinfabric", "indicator"), (context, deltaTracker) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("chainveinfabric", "indicator"), context -> {
             Minecraft client = Minecraft.getInstance();
             ChainVeinClientApi.ClientMiningProgress progress =
                     ChainVeinClientApi.getClientMiningProgress(client);

@@ -62,18 +62,18 @@ abstract class OverlayDropdown<T> extends WidgetDropDownList<T> {
     }
 
     @Override
-    public void render(GuiContext context, int mouseX, int mouseY, boolean selected) {
+    public void render(GuiContext context, boolean selected) {
         boolean wasOpen = this.isOpen;
         this.isOpen = false;
-        super.render(context, mouseX, mouseY, selected);
+        super.render(context, selected);
         this.isOpen = wasOpen;
         this.lastDrawn = System.currentTimeMillis();
     }
 
-    void renderOverlay(GuiContext context, int mouseX, int mouseY, boolean selected) {
+    void renderOverlay(GuiContext context, boolean selected) {
         boolean wasOpen = this.isOpen;
         this.isOpen = true;
-        super.render(context, mouseX, mouseY, selected);
+        super.render(context, selected);
         this.isOpen = wasOpen;
     }
 }

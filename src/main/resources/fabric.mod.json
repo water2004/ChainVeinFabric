@@ -28,13 +28,13 @@
     }
   ],
   "depends": {
-    "fabricloader": ">=0.19.5",
+    "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
     "minecraft": "~${minecraft_version}",
-    "malilib": ">=0.29.99-"
+    "malilib": ">=0.31.0"
   },
   "suggests": {
-    "litematica": ">=0.28.99-dev",
+    "litematica": ">=0.30.0",
     "quickshulker": ">=3.1.0-26.3"
   }
 }

@@ -1,9 +1,12 @@
 package org.edtp.chainveinfabric.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.event.InputEventHandler;
+import fi.dy.masa.malilib.hotkeys.KeybindMulti;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -12,7 +15,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.edtp.chainveinfabric.client.ChainveinfabricClient;
 import org.edtp.chainveinfabric.client.config.ChainVeinConfig;
 import org.edtp.chainveinfabric.client.gui.malilib.ConfigProxies;
-import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.sdl.SDLKeyboard;
 
 import java.util.Set;
 
@@ -80,11 +83,26 @@ public final class ClientConfigurationGameTest implements FabricClientGameTest {
         });
     }
 
+    private static void pressHotkey(ClientGameTestContext context, int scanCode) {
+        // Fabric's TestInput skips SDL, where MaLiLib 0.31 tracks the pressed keys.
+        context.runOnClient(client -> {
+            var key = new KeyEvent(scanCode, SDLKeyboard.SDL_GetKeyFromScancode(scanCode, (short) 0, false), 0, false);
+            long window = client.getWindow().handle();
+            KeybindMulti.onKeyInputPre(key, InputConstants.PRESS);
+            try {
+                client.keyboardHandler.keyPress(window, InputConstants.PRESS, key);
+            } finally {
+                KeybindMulti.onKeyInputPre(key, InputConstants.RELEASE);
+                client.keyboardHandler.keyPress(window, InputConstants.RELEASE, key);
+            }
+        });
+    }
+
     private static void testModeHotkeys(ClientGameTestContext context) {
-        context.getInput().pressKey(InputConstants.KEY_F6);
+        pressHotkey(context, InputConstants.KEY_F6);
         assertClientState(context, config -> config.isChainVeinEnabled,
                 "The toggle hotkey did not enable chaining");
-        context.getInput().pressKey(InputConstants.KEY_F6);
+        pressHotkey(context, InputConstants.KEY_F6);
         assertClientState(context, config -> !config.isChainVeinEnabled,
                 "The toggle hotkey did not disable chaining");
 
@@ -97,7 +115,7 @@ public final class ClientConfigurationGameTest implements FabricClientGameTest {
                 throw new AssertionError("Could not arm automatic mining before a mode switch");
             }
         });
-        context.getInput().pressKey(InputConstants.KEY_F7);
+        pressHotkey(context, InputConstants.KEY_F7);
         assertClientState(context, config ->
                         config.mode == ChainVeinConfig.ChainMode.CHAIN_PLANT
                                 && config.isChainVeinEnabled
@@ -108,7 +126,7 @@ public final class ClientConfigurationGameTest implements FabricClientGameTest {
             ChainveinfabricClient.CONFIG.isChainVeinEnabled = false;
             ChainveinfabricClient.CONFIG.enableChainVeinOnModeHotkey = true;
         });
-        context.getInput().pressKey(InputConstants.KEY_F8);
+        pressHotkey(context, InputConstants.KEY_F8);
         assertClientState(context, config ->
                         config.mode == ChainVeinConfig.ChainMode.CHAIN_UTILITY
                                 && config.isChainVeinEnabled,
@@ -123,13 +141,13 @@ public final class ClientConfigurationGameTest implements FabricClientGameTest {
             ChainveinfabricClient.CONFIG.getWhitelist(
                     ChainVeinConfig.ChainMode.CHAIN_PLANT).clear();
         });
-        context.getInput().pressKey(InputConstants.KEY_F5);
-        context.getInput().pressKey(InputConstants.KEY_F9);
+        pressHotkey(context, InputConstants.KEY_F5);
+        pressHotkey(context, InputConstants.KEY_F9);
         assertClientState(context, config -> config.getWhitelist(
                         ChainVeinConfig.ChainMode.CHAIN_PLANT).contains("minecraft:wheat_seeds"),
                 "The whitelist hotkey did not add the held planting item");
 
-        context.getInput().pressKey(InputConstants.KEY_F9);
+        pressHotkey(context, InputConstants.KEY_F9);
         assertClientState(context, config -> config.getWhitelist(
                         ChainVeinConfig.ChainMode.CHAIN_PLANT).isEmpty(),
                 "The whitelist hotkey did not remove the held planting item");
@@ -137,7 +155,7 @@ public final class ClientConfigurationGameTest implements FabricClientGameTest {
         setMainHand(singleplayer, new ItemStack(Items.STONE));
         context.waitFor(client -> client.player != null
                 && client.player.getMainHandItem().is(Items.STONE));
-        context.getInput().pressKey(InputConstants.KEY_F9);
+        pressHotkey(context, InputConstants.KEY_F9);
         assertClientState(context, config -> config.getWhitelist(
                         ChainVeinConfig.ChainMode.CHAIN_PLANT).isEmpty(),
                 "Planting mode accepted a non-plantable held item");
@@ -149,14 +167,14 @@ public final class ClientConfigurationGameTest implements FabricClientGameTest {
         setMainHand(singleplayer, new ItemStack(Items.DIAMOND_PICKAXE));
         context.waitFor(client -> client.player != null
                 && client.player.getMainHandItem().is(Items.DIAMOND_PICKAXE));
-        context.getInput().pressKey(InputConstants.KEY_F4);
+        pressHotkey(context, InputConstants.KEY_F4);
         lookAtBlock(context, TARGET);
 
-        context.getInput().pressKey(InputConstants.KEY_F9);
+        pressHotkey(context, InputConstants.KEY_F9);
         assertClientState(context, config -> config.getWhitelist(
                         ChainVeinConfig.ChainMode.CHAIN_MINE).contains("minecraft:stone"),
                 "The whitelist hotkey did not add the targeted block item");
-        context.getInput().pressKey(InputConstants.KEY_F9);
+        pressHotkey(context, InputConstants.KEY_F9);
         assertClientState(context, config -> config.getWhitelist(
                         ChainVeinConfig.ChainMode.CHAIN_MINE).isEmpty(),
                 "The whitelist hotkey did not remove the targeted block item");

@@ -2,7 +2,7 @@ package org.edtp.chainveinfabric.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.gui.button.ButtonBase;
-import fi.dy.masa.malilib.gui.button.IButtonActionListener;
+import fi.dy.masa.malilib.gui.button.IButtonActionHandler;
 import fi.dy.masa.malilib.util.StringUtils;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -134,7 +134,7 @@ public final class AutoMiningClientGameTest implements FabricClientGameTest {
         private ButtonBase toggle;
 
         @Override
-        public <T extends ButtonBase> T addButton(T button, IButtonActionListener listener) {
+        public <T extends ButtonBase> T addButton(T button, IButtonActionHandler listener) {
             if (button.getHoverStrings().contains(StringUtils.translate(
                     AutoMiningTrigger.forMode(ChainMode.CHAIN_MINE).enableTooltipKey()))) {
                 this.toggle = button;

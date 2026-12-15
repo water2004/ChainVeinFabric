@@ -1,8 +1,7 @@
 package org.edtp.chainveinfabric.client.gui.malilib;
 
-import fi.dy.masa.malilib.gui.button.ButtonBase;
+import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
-import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import fi.dy.masa.malilib.gui.widgets.WidgetListEntryBase;
 import fi.dy.masa.malilib.render.GuiContext;
 import fi.dy.masa.malilib.render.RenderUtils;
@@ -29,12 +28,16 @@ public class WidgetChainListEntry extends WidgetListEntryBase<ItemStack> {
 
         String btnText = isWhitelist ? "options.chainveinfabric.remove" : "options.chainveinfabric.add";
         ButtonGeneric button = new ButtonGeneric(btnX, btnY, btnWidth, btnHeight, StringUtils.translate(btnText));
-        this.addButton(button, new ButtonListener(this));
+        this.addButton(button, (ignored, mouseButton) -> {
+            if (mouseButton != InputConstants.MOUSE_BUTTON_LEFT) return false;
+            this.parent.onButtonAction(this.entry, this.isWhitelist);
+            return true;
+        });
     }
 
     @Override
-    public void render(GuiContext ctx, int mouseX, int mouseY, boolean selected) {
-        if (selected || this.isMouseOver(mouseX, mouseY)) {
+    public void render(GuiContext ctx, boolean selected) {
+        if (selected || this.isMouseOver(ctx.mouseX(), ctx.mouseY())) {
             RenderUtils.drawRect(ctx, this.x, this.y, this.width, this.height, 0x70FFFFFF);
         } else if (this.isOdd) {
             RenderUtils.drawRect(ctx, this.x, this.y, this.width, this.height, 0x20FFFFFF);
@@ -59,29 +62,11 @@ public class WidgetChainListEntry extends WidgetListEntryBase<ItemStack> {
             this.drawString(ctx, textX, textY, 0xFFFFFFFF, itemName);
         }
 
-        super.render(ctx, mouseX, mouseY, selected);
+        super.render(ctx, selected);
     }
 
     @Override
     public boolean canSelectAt(net.minecraft.client.input.MouseButtonEvent click) {
         return super.canSelectAt(click) && click.x() < this.buttonsStartX;
-    }
-
-    private static class ButtonListener implements IButtonActionListener {
-        private final WidgetChainListEntry widget;
-
-        public ButtonListener(WidgetChainListEntry widget) {
-            this.widget = widget;
-        }
-
-        @Override
-        public void actionPerformedWithButton(ButtonBase button, int mouseButton) {
-            // Minecraft 26.3's MouseButtonInfo uses 1 for the primary button
-            // (the old 26.2 input API used 0), which is what malilib forwards
-            // to this listener through MouseButtonEvent.input().
-            if (mouseButton == 1) {
-                widget.parent.onButtonAction(widget.entry, widget.isWhitelist);
-            }
-        }
     }
 }
