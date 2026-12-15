@@ -5,6 +5,8 @@ on:
     branches:
       - master
       - "26.1"
+      - "26.2"
+      - "26.3"
   pull_request:
 
 permissions:
@@ -25,6 +27,12 @@ jobs:
           distribution: temurin
           java-version: 25
 
+      - name: Install headless OpenGL runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dri libglx-mesa0 mesa-utils
+          xvfb-run -a glxinfo -B
+
       - name: Build and run server tests
         run: |
           chmod +x ./gradlew
@@ -37,16 +45,30 @@ jobs:
         run: ./gradlew runGameTest --no-daemon -PquickshulkerGameTestMode=new-legacy
 
       - name: Run client game tests
-        run: xvfb-run -a ./gradlew runClientGameTest --no-daemon
+        timeout-minutes: 15
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
+          SDL_VIDEO_DRIVER: x11
+          SDL_VIDEO_FORCE_EGL: "1"
+          SDL_VIDEO_X11_NODIRECTCOLOR: "1"
+        run: ./gradlew runProductionClientGameTest --no-daemon
 
       - name: Test pure-client vanilla packet fallback
+        timeout-minutes: 15
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
+          SDL_VIDEO_DRIVER: x11
+          SDL_VIDEO_FORCE_EGL: "1"
+          SDL_VIDEO_X11_NODIRECTCOLOR: "1"
         run: >-
-          xvfb-run -a ./gradlew runClientGameTest --no-daemon
+          ./gradlew runProductionClientGameTest --no-daemon
           -PquickshulkerGameTestMode=new
           -PchainveinGameTestServerInstalled=false
 
       - name: Upload test reports on failure
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
@@ -55,4 +77,7 @@ jobs:
             build/test-results/
             build/run/gameTest/logs/
             build/run/clientGameTest/logs/
+            run/logs/
+            run/crash-reports/
+            run/screenshots/
           if-no-files-found: ignore
