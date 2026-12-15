@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.15.4'
+    id 'net.fabricmc.fabric-loom' version '1.17.1'
     id 'maven-publish'
 }
 
@@ -36,12 +36,31 @@ fabricApi {
         enableGameTests = true
         enableClientGameTests = true
         eula = true
+        clearRunDirectory = true
     }
 }
 
+tasks.register("gametestJar", Jar) {
+    from(sourceSets.gametest.output)
+    archiveClassifier = "gametest"
+}
+
 repositories {
-    maven {url = "https://masa.dy.fi/maven/sakura-ryoko"
-        content {includeGroupAndSubgroups("fi.dy.masa")}
+    maven { url = "https://api.modrinth.com/maven"
+        content { includeGroup("maven.modrinth") }
+    }
+    ivy {
+        name = "quickShulkerLegacyGitHubReleases"
+        url = uri("https://github.com/MoRanpcy/quickshulker/releases/download")
+        patternLayout {
+            artifact("[revision]/[artifact]-[revision].[ext]")
+        }
+        metadataSources {
+            artifact()
+        }
+        content {
+            includeModule("net.kyrptonaught.legacy", "quickshulker")
+        }
     }
     ivy {
         name = "quickShulkerGitHubReleases"
@@ -62,8 +81,6 @@ repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/'
         content {includeGroupAndSubgroups("com.terraformersmc")}
     }
-    maven { url = 'https://jitpack.io' }
-    maven { url = 'https://maven.moranpcy.com/releases' }
 }
 
 dependencies {
@@ -73,17 +90,28 @@ dependencies {
 //    mappings loom.officialMojangMappings()
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    implementation "fi.dy.masa.malilib:malilib-fabric-${project.masa_dependency_minecraft_version}:${project.malilib_version}"
-    compileOnly "fi.dy.masa.litematica:litematica-fabric-${project.masa_dependency_minecraft_version}:${project.litematica_version}"
-    compileOnly "net.kyrptonaught:quickshulker:${project.quickshulker_version}"
+    implementation "maven.modrinth:malilib:${project.malilib_version}"
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    productionRuntimeMods "maven.modrinth:malilib:${project.malilib_version}"
+    productionRuntimeMods files(tasks.named("gametestJar"))
+    compileOnly "maven.modrinth:litematica:${project.litematica_version}"
+    // Real schematic fixtures run in the test mod, never in the published mod jar.
+    gametestImplementation "maven.modrinth:litematica:${project.litematica_version}"
+    productionRuntimeMods "maven.modrinth:litematica:${project.litematica_version}"
+    // The GitHub-only group keeps the compatible 3.x API independent from the 4.x release repo.
+    compileOnly "net.kyrptonaught.legacy:quickshulker:${project.quickshulker_version}"
     compileOnly "com.terraformersmc:modmenu:${project.mod_menu_version}"
 
     def quickShulkerGameTestMode = providers.gradleProperty("quickshulkerGameTestMode")
             .orElse("legacy").get()
     if (quickShulkerGameTestMode in ["new", "new-legacy"]) {
-        gametestImplementation "net.kyrptonaught.github:quickshulker:${project.quickshulker_prerelease_version}"
+        def quickShulkerDependency = "net.kyrptonaught.github:quickshulker:${project.quickshulker_prerelease_version}"
+        gametestImplementation quickShulkerDependency
+        productionRuntimeMods quickShulkerDependency
     } else if (quickShulkerGameTestMode == "legacy") {
-        gametestImplementation "net.kyrptonaught:quickshulker:${project.quickshulker_version}"
+        def quickShulkerDependency = "net.kyrptonaught.legacy:quickshulker:${project.quickshulker_version}"
+        gametestImplementation quickShulkerDependency
+        productionRuntimeMods quickShulkerDependency
     } else if (quickShulkerGameTestMode != "none") {
         throw new GradleException("quickshulkerGameTestMode must be none, legacy, new, or new-legacy")
     }
@@ -98,6 +126,17 @@ tasks.named("runClientGameTest") {
     jvmArgs "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
     jvmArgs "-Dchainveinfabric.gametest.serverInstalled=${providers.gradleProperty('chainveinGameTestServerInstalled').orElse('true').get()}"
     jvmArgs "-Dchainveinfabric.gametest.quickshulker=${providers.gradleProperty('quickshulkerGameTestMode').orElse('legacy').get()}"
+}
+
+// Fabric's production client runner owns the Linux/Xvfb setup used by CI.
+tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    runDir = layout.buildDirectory.dir("run/clientGameTest")
+    jvmArgs.add("-Dfabric.client.gametest")
+    jvmArgs.add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+    jvmArgs.add("-Dchainveinfabric.gametest.serverInstalled=${providers.gradleProperty('chainveinGameTestServerInstalled').orElse('true').get()}")
+    jvmArgs.add("-Dchainveinfabric.gametest.quickshulker=${providers.gradleProperty('quickshulkerGameTestMode').orElse('legacy').get()}")
+    useXVFB = !org.gradle.internal.os.OperatingSystem.current().isWindows()
+    dependsOn(tasks.named("gametestJar"))
 }
 
 tasks.named("runGameTest") {
